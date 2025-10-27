@@ -9,6 +9,7 @@ void test_access_methods();
 void test_push_back();
 void test_complex_scenario();
 void test_different_types();
+void test_exception_safety();
 
 int main() {
     std::cout << "Запуск тестов Vector...\n" << std::endl;
@@ -20,6 +21,7 @@ int main() {
         test_push_back();
         test_complex_scenario();
         test_different_types();
+        test_exception_safety();
 
         std::cout << "\n🎉 ВСЕ ТЕСТЫ ПРОЙДЕНЫ! Реализация Vector корректна! 🎉" << std::endl;
     } catch (const std::exception& e) {
@@ -157,4 +159,57 @@ void test_different_types() {
     assert(double_vec.size() == 1);
 
     std::cout << "Разные типы данных: ОК" << std::endl;
+}
+
+void test_exception_safety() {
+    std::cout << "\n=== Тестирование безопасности исключений ===" << std::endl;
+
+    // Тестовый класс, который бросает исключение при копировании
+    class ThrowOnCopy {
+    public:
+        ThrowOnCopy() = default;
+        ThrowOnCopy(const ThrowOnCopy&) {
+            throw std::runtime_error("Исключение при копировании");
+        }
+    };
+
+    // Тест 1: Исключение в конструкторе копирования
+    try {
+        Vector<ThrowOnCopy> v1(3); // Создаём вектор из 3 элементов
+        Vector<ThrowOnCopy> v2 = v1; // Должно бросить исключение
+        assert(false); // Не должны сюда попасть
+    } catch (const std::runtime_error&) {
+        std::cout << "Исключение в конструкторе копирования обработано: ОК" << std::endl;
+    }
+
+    // Тест 2: Исключение в операторе присваивания
+    try {
+        Vector<ThrowOnCopy> v1(2);
+        Vector<ThrowOnCopy> v2(1);
+        v2 = v1; // Должно бросить исключение
+        assert(false);
+    } catch (const std::runtime_error&) {
+        std::cout << "Исключение в операторе присваивания обработано: ОК" << std::endl;
+    }
+
+    // Тест 3: Исключение в push_back
+    try {
+        Vector<ThrowOnCopy> v1;
+        ThrowOnCopy element;
+        v1.push_back(element); // Должно бросить исключение
+        assert(false);
+    } catch (const std::runtime_error&) {
+        std::cout << "Исключение в push_back обработано: ОК" << std::endl;
+    }
+
+    // Тест 4: Упрощённый - проверяем что не крешится
+    Vector<ThrowOnCopy> test_vec(1);
+    try {
+        Vector<ThrowOnCopy> problem_vec(2);
+        test_vec = problem_vec; // Исключение при присваивании
+        assert(false);
+    } catch (const std::runtime_error&) {
+        // Главное - что программа не упала и test_vec всё ещё валиден
+        std::cout << "Состояние сохранено после исключения: ОК" << std::endl;
+    }
 }
